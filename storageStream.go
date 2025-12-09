@@ -2,7 +2,7 @@ package main
 
 import "github.com/liip/sheriff"
 
-//MarshalledStreamsList lists all streams and includes only fields which are safe to serialize.
+// MarshalledStreamsList lists all streams and includes only fields which are safe to serialize.
 func (obj *StorageST) MarshalledStreamsList() (interface{}, error) {
 	obj.mutex.RLock()
 	defer obj.mutex.RUnlock()
@@ -15,7 +15,7 @@ func (obj *StorageST) MarshalledStreamsList() (interface{}, error) {
 	return val, nil
 }
 
-//StreamAdd add stream
+// StreamAdd add stream
 func (obj *StorageST) StreamAdd(uuid string, val StreamST) error {
 	obj.mutex.Lock()
 	defer obj.mutex.Unlock()
@@ -49,7 +49,41 @@ func (obj *StorageST) StreamAdd(uuid string, val StreamST) error {
 	return nil
 }
 
-//StreamEdit edit stream
+// StreamAddDynamic adds a temporary stream without saving to config (for dynamic/on-demand streams)
+func (obj *StorageST) StreamAddDynamic(uuid string, val StreamST) error {
+	obj.mutex.Lock()
+	defer obj.mutex.Unlock()
+	if obj.Streams == nil {
+		obj.Streams = make(map[string]StreamST)
+	}
+	if _, ok := obj.Streams[uuid]; ok {
+		return ErrorStreamAlreadyExists
+	}
+	for i, i2 := range val.Channels {
+		i2 = obj.StreamChannelMake(i2)
+		val.Channels[i] = i2
+	}
+	obj.Streams[uuid] = val
+	return nil
+}
+
+// StreamDeleteDynamic removes a temporary stream without saving to config
+func (obj *StorageST) StreamDeleteDynamic(uuid string) error {
+	obj.mutex.Lock()
+	defer obj.mutex.Unlock()
+	if tmp, ok := obj.Streams[uuid]; ok {
+		for _, i2 := range tmp.Channels {
+			if i2.runLock {
+				i2.signals <- SignalStreamStop
+			}
+		}
+		delete(obj.Streams, uuid)
+		return nil
+	}
+	return ErrorStreamNotFound
+}
+
+// StreamEdit edit stream
 func (obj *StorageST) StreamEdit(uuid string, val StreamST) error {
 	obj.mutex.Lock()
 	defer obj.mutex.Unlock()
@@ -81,7 +115,7 @@ func (obj *StorageST) StreamEdit(uuid string, val StreamST) error {
 	return ErrorStreamNotFound
 }
 
-//StreamReload reload stream
+// StreamReload reload stream
 func (obj *StorageST) StopAll() {
 	obj.mutex.RLock()
 	defer obj.mutex.RUnlock()
@@ -94,7 +128,7 @@ func (obj *StorageST) StopAll() {
 	}
 }
 
-//StreamReload reload stream
+// StreamReload reload stream
 func (obj *StorageST) StreamReload(uuid string) error {
 	obj.mutex.RLock()
 	defer obj.mutex.RUnlock()
@@ -109,7 +143,7 @@ func (obj *StorageST) StreamReload(uuid string) error {
 	return ErrorStreamNotFound
 }
 
-//StreamDelete stream
+// StreamDelete stream
 func (obj *StorageST) StreamDelete(uuid string) error {
 	obj.mutex.Lock()
 	defer obj.mutex.Unlock()
@@ -129,7 +163,7 @@ func (obj *StorageST) StreamDelete(uuid string) error {
 	return ErrorStreamNotFound
 }
 
-//StreamInfo return stream info
+// StreamInfo return stream info
 func (obj *StorageST) StreamInfo(uuid string) (*StreamST, error) {
 	obj.mutex.RLock()
 	defer obj.mutex.RUnlock()

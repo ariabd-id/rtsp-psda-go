@@ -55,6 +55,34 @@ func (obj *StorageST) StreamHLSm3u8(uuid string, channelID string) (string, int,
 	return "", 0, ErrorStreamNotFound
 }
 
+// StreamHLSm3u8Dynamic get hls m3u8 list with URL query param for dynamic streams
+func (obj *StorageST) StreamHLSm3u8Dynamic(uuid string, channelID string, encodedURL string) (string, int, error) {
+	obj.mutex.RLock()
+	defer obj.mutex.RUnlock()
+	if tmp, ok := obj.Streams[uuid]; ok {
+		if channelTmp, ok := tmp.Channels[channelID]; ok {
+			var out string
+			out += "#EXTM3U\r\n#EXT-X-TARGETDURATION:" + strconv.Itoa(channelTmp.hlsLastDur) + "\r\n#EXT-X-VERSION:4\r\n#EXT-X-MEDIA-SEQUENCE:" + strconv.Itoa(channelTmp.hlsSequence) + "\r\n"
+			var keys []int
+			for k := range channelTmp.hlsSegmentBuffer {
+				keys = append(keys, k)
+			}
+			sort.Ints(keys)
+			var count int
+			for _, i := range keys {
+				if i == 2 {
+					out += "#EXT-X-DISCONTINUITY\r\n"
+				}
+				count++
+				// Include the URL query param in segment path for dynamic streams
+				out += "#EXTINF:" + strconv.FormatFloat(channelTmp.hlsSegmentBuffer[i].dur.Seconds(), 'f', 1, 64) + ",\r\n/stream/hls/dynamic/live/segment/" + strconv.Itoa(i) + "/file.ts?url=" + encodedURL + "\r\n"
+			}
+			return out, count, nil
+		}
+	}
+	return "", 0, ErrorStreamNotFound
+}
+
 // StreamHLSTS send hls segment buffer to clients
 func (obj *StorageST) StreamHLSTS(uuid string, channelID string, seq int) ([]*av.Packet, error) {
 	obj.mutex.RLock()

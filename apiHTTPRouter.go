@@ -46,12 +46,16 @@ func HTTPAPIServer() {
 
 	if Storage.ServerHTTPDemo() {
 		public.LoadHTMLGlob(Storage.ServerHTTPDir() + "/templates/*")
+		// Dynamic MSE player is always public (no auth required)
+		public.GET("/pages/player/mse/dynamic", HTTPAPIPlayMseDynamic)
+
 		if Storage.ServerHTTPAuth() {
 			privat.GET("/", HTTPAPIServerIndex)
 			privat.GET("/pages/stream/list", HTTPAPIStreamList)
 			privat.GET("/pages/stream/add", HTTPAPIAddStream)
 			privat.GET("/pages/stream/edit/:uuid", HTTPAPIEditStream)
 			privat.GET("/pages/player/hls/:uuid/:channel", HTTPAPIPlayHls)
+			privat.GET("/pages/player/hls/dynamic", HTTPAPIPlayHlsDynamic)
 			privat.GET("/pages/player/mse/:uuid/:channel", HTTPAPIPlayMse)
 			privat.GET("/pages/player/webrtc/:uuid/:channel", HTTPAPIPlayWebrtc)
 			privat.GET("/pages/multiview", HTTPAPIMultiview)
@@ -64,6 +68,7 @@ func HTTPAPIServer() {
 			public.GET("/pages/stream/add", HTTPAPIAddStream)
 			public.GET("/pages/stream/edit/:uuid", HTTPAPIEditStream)
 			public.GET("/pages/player/hls/:uuid/:channel", HTTPAPIPlayHls)
+			public.GET("/pages/player/hls/dynamic", HTTPAPIPlayHlsDynamic)
 			public.GET("/pages/player/mse/:uuid/:channel", HTTPAPIPlayMse)
 			public.GET("/pages/player/webrtc/:uuid/:channel", HTTPAPIPlayWebrtc)
 			public.GET("/pages/multiview", HTTPAPIMultiview)
@@ -109,6 +114,9 @@ func HTTPAPIServer() {
 	//HLS
 	public.GET("/stream/:uuid/channel/:channel/hls/live/index.m3u8", HTTPAPIServerStreamHLSM3U8)
 	public.GET("/stream/:uuid/channel/:channel/hls/live/segment/:seq/file.ts", HTTPAPIServerStreamHLSTS)
+	//HLS Dynamic - stream directly from RTSP URL query parameter
+	public.GET("/stream/hls/dynamic/live/index.m3u8", HTTPAPIServerStreamHLSDynamicM3U8)
+	public.GET("/stream/hls/dynamic/live/segment/:seq/file.ts", HTTPAPIServerStreamHLSDynamicTS)
 	//HLS remote record
 	//public.GET("/stream/:uuid/channel/:channel/hls/rr/:s/:e/index.m3u8", HTTPAPIServerStreamRRM3U8)
 	//public.GET("/stream/:uuid/channel/:channel/hls/rr/:s/:e/:seq/file.ts", HTTPAPIServerStreamRRTS)
@@ -119,6 +127,8 @@ func HTTPAPIServer() {
 	public.GET("/stream/:uuid/channel/:channel/hlsll/live/fragment/:segment/:fragment/:any", HTTPAPIServerStreamHLSLLM4Fragment)
 	//MSE
 	public.GET("/stream/:uuid/channel/:channel/mse", HTTPAPIServerStreamMSE)
+	//MSE Dynamic - stream directly from RTSP URL query parameter
+	public.GET("/stream/mse/dynamic", HTTPAPIServerStreamMSEDynamic)
 	public.POST("/stream/:uuid/channel/:channel/webrtc", HTTPAPIServerStreamWebRTC)
 	//Save fragment to mp4
 	public.GET("/stream/:uuid/channel/:channel/save/mp4/fragment/:duration", HTTPAPIServerStreamSaveToMP4)
@@ -207,6 +217,17 @@ func HTTPAPIPlayHls(c *gin.Context) {
 		"channel": c.Param("channel"),
 	})
 }
+
+// HTTPAPIPlayHlsDynamic renders the dynamic HLS player page with RTSP URL from query params
+func HTTPAPIPlayHlsDynamic(c *gin.Context) {
+	c.HTML(http.StatusOK, "play_hls_dynamic.tmpl", gin.H{
+		"port":     Storage.ServerHTTPPort(),
+		"streams":  Storage.Streams,
+		"version":  time.Now().String(),
+		"page":     "play_hls_dynamic",
+		"rtsp_url": c.Query("url"),
+	})
+}
 func HTTPAPIPlayMse(c *gin.Context) {
 	c.HTML(http.StatusOK, "play_mse.tmpl", gin.H{
 		"port":    Storage.ServerHTTPPort(),
@@ -215,6 +236,17 @@ func HTTPAPIPlayMse(c *gin.Context) {
 		"page":    "play_mse",
 		"uuid":    c.Param("uuid"),
 		"channel": c.Param("channel"),
+	})
+}
+
+// HTTPAPIPlayMseDynamic renders the dynamic MSE player page with RTSP URL from query params
+func HTTPAPIPlayMseDynamic(c *gin.Context) {
+	c.HTML(http.StatusOK, "play_mse_dynamic.tmpl", gin.H{
+		"port":     Storage.ServerHTTPPort(),
+		"streams":  Storage.Streams,
+		"version":  time.Now().String(),
+		"page":     "play_mse_dynamic",
+		"rtsp_url": c.Query("url"),
 	})
 }
 func HTTPAPIPlayWebrtc(c *gin.Context) {

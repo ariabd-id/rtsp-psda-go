@@ -1,0 +1,106 @@
+{{template "head.tmpl" .}}
+<div class="content-header">
+  <div class="container-fluid">
+    <div class="row mb-2">
+      <div class="col-sm-6">
+        <h1 class="m-0 text-dark">Play HLS (Dynamic RTSP)</h1>
+      </div>
+      <div class="col-sm-6">
+        <ol class="breadcrumb float-sm-right">
+          <li class="breadcrumb-item"><a href="/">Home</a></li>
+          <li class="breadcrumb-item active">Play HLS Dynamic</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="content">
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-12 col-md-8">
+        <div class="card">
+          <div class="card-body p-0">
+            <video id="videoPlayer" autoplay controls muted playsinline style="width: 100%;"></video>
+            <canvas id="canvas" class="d-none"></canvas>
+          </div>
+          <input type="hidden" id="rtsp_url" value="{{ .rtsp_url }}" />
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Stream Info</h3>
+          </div>
+          <div class="card-body">
+            <p><strong>RTSP URL:</strong></p>
+            <code id="rtsp_display" style="word-break: break-all;">{{ .rtsp_url }}</code>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {{template "foot.tmpl" .}}
+</div>
+<script src="/../static/plugins/hlsjs/hls.min.js"></script>
+<script>
+  $(document).ready(() => {
+    startPlay();
+  });
+
+  function startPlay() {
+    let rtspUrl = $('#rtsp_url').val();
+    if (!rtspUrl) {
+      console.error('No RTSP URL provided');
+      return;
+    }
+    
+    let url = '/stream/hls/dynamic/live/index.m3u8?url=' + encodeURIComponent(rtspUrl);
+    
+    console.log('Loading HLS from:', url);
+    
+    if ($("#videoPlayer")[0].canPlayType('application/vnd.apple.mpegurl')) {
+      $("#videoPlayer")[0].src = url;
+      $("#videoPlayer")[0].load();
+    } else if (Hls.isSupported()) {
+      let hls = new Hls({manifestLoadingTimeOut: 60000});
+      hls.loadSource(url);
+      hls.attachMedia($("#videoPlayer")[0]);
+      hls.on('error', function(e) {
+        console.log(e);
+      });
+    } else {
+      Swal.fire({
+        icon: 'error',
+        title: 'Oops...',
+        text: 'Your browser doesn\'t support HLS'
+      });
+    }
+  }
+
+  let canplaythroughTime = null;
+
+  $("#videoPlayer")[0].addEventListener('progress', () => {
+    if (typeof document.hidden !== "undefined" && document.hidden && canplaythroughTime != null) {
+      $("#videoPlayer")[0].currentTime = $("#videoPlayer")[0].buffered.end(($("#videoPlayer")[0].buffered.length - 1)) - canplaythroughTime;
+    }
+  });
+
+  $("#videoPlayer")[0].addEventListener('canplaythrough', () => {
+    if (canplaythroughTime == null) {
+      canplaythroughTime = $("#videoPlayer")[0].buffered.end(($("#videoPlayer")[0].buffered.length - 1));
+    }
+  });
+
+  $("#videoPlayer")[0].addEventListener('loadeddata', () => {
+    $("#videoPlayer")[0].play();
+    let browser = browserDetector();
+    if (!browser.safari) {
+      makePic();
+    }
+  });
+
+  $("#videoPlayer")[0].onerror = function() {
+    console.log("Error " + $("#videoPlayer")[0].error.code + "; details: " + $("#videoPlayer")[0].error.message);
+  }
+</script>

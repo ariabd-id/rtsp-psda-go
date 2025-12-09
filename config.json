@@ -2,12 +2,12 @@
   "channel_defaults": {},
   "server": {
     "debug": true,
-    "http_auth": false,
+    "http_auth": true,
     "http_debug": false,
     "http_demo": true,
     "http_dir": "web",
-    "http_login": "demo",
-    "http_password": "demo",
+    "http_login": "ariabd",
+    "http_password": "bhaskara20",
     "http_port": ":8083",
     "https": false,
     "https_auto_tls": false,
@@ -17,9 +17,7 @@
     "https_port": ":443",
     "ice_candidates": [],
     "ice_credential": "",
-    "ice_servers": [
-      "stun:stun.l.google.com:19302"
-    ],
+    "ice_servers": ["stun:stun.l.google.com:19302"],
     "ice_username": "",
     "log_level": "debug",
     "rtsp_port": ":5541",
